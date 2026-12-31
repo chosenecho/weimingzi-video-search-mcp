@@ -330,8 +330,8 @@ class VideoSearch(unittest.TestCase):
         self.db.backup(db)
         db.row_factory = sqlite3.Row
         for vid, text in [
-            ("a", "宿舍把门开个缝，打游戏。拉康讲凝视。"),
-            ("z", "宿舍把门开个缝。这里也讲凝视。"),
+            ("a", "宿舍把门开个缝，打游戏。拉康讲凝视。弗洛伊德讲无意识。小孩给老爸打个电话。"),
+            ("z", "宿舍把门开个缝。这里也讲凝视。还有无意识。父母送我读大学。"),
             ("other", "寝室和宿舍。拉康讲精神分析。"),
         ]:
             db.execute("INSERT INTO videos(video_id,title) VALUES(?,?)", (vid, vid))
@@ -342,9 +342,14 @@ class VideoSearch(unittest.TestCase):
             return [v["video_id"] for v in search_videos(db, list(words))["results"]]
 
         self.assertEqual(ids("寝室", "宿舍", "门别关严"), ["z", "a"])
-        self.assertEqual(ids("寝室", "门别关严", "玩电脑"), ["a", "z"])
+        self.assertEqual(ids("寝室", "门别关严", "玩电脑"), ["z", "a"])
+        self.assertEqual(ids("寝室", "门别关严", "小朋友"), ["a", "z"])
+        self.assertEqual(ids("爸妈", "上大学"), ["z"])
+        self.assertEqual(ids("爸爸", "打电话"), ["a"])
         self.assertEqual(ids("玩电脑"), [])
-        self.assertEqual(ids("凝视"), ["a", "z"])
+        self.assertEqual(ids("凝视"), ["z", "a"])
+        self.assertEqual(ids("无意识"), ["z", "a"])
+        self.assertEqual(ids("无意识", "精神分析"), [])
         self.assertEqual(ids("Lacan", "凝视"), ["a"])
         hit = search_videos(db, ["寝室"], video_id="a")["results"][0]
         self.assertEqual(hit["matched_keywords"], ["宿舍"])

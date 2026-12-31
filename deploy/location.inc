@@ -7,7 +7,7 @@ server {
 
     location = /mcp {
         client_max_body_size 64k;
-        limit_req zone=wmz_mcp burst=12 nodelay;
+        limit_req zone=wmz_mcp burst=48 nodelay;
         limit_req_status 429;
         proxy_pass http://127.0.0.1:18963;
         proxy_set_header Host $host;

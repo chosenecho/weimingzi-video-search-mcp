@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from datetime import date
 
 from build_index import grams
-from vocabulary import RELATED, TOPICS, VARIANTS
+from vocabulary import RELATED, VARIANTS
 
 CONTEXT_CHARS = 1200
 
@@ -210,7 +210,6 @@ def search_videos(db, keywords, date_from=None, date_to=None, limit=5, video_id=
         return sum(weights[g] for g in sorted(groups(words)))
 
     related = {w for t in terms for w in RELATED.get(t, ())} - terms.keys()
-    topics = {w for t in terms for w in TOPICS.get(t, ())} - terms.keys()
     candidates = []
     for vid, hits in grouped.items():
         seen = frozenset().union(*(h[1] for h in hits))
@@ -234,13 +233,12 @@ def search_videos(db, keywords, date_from=None, date_to=None, limit=5, video_id=
                         local, best = score, (previous, hit)
             previous = hit
         # Only the winning passage can break a tie, not a distant excerpt.
-        passage = " ".join(h[2] for h in best).casefold() if related or topics else ""
-        hints = (any(w in passage for w in related), any(w in passage for w in topics))
+        related_hit = any(w in h[2] for h in best for w in related)
         if len(best) == 1 and len(hits) > 1:
             missing = {t for t in seen if group[t] not in groups(best[0][1])}
             best += (max((h for h in hits if h is not best[0]),
                          key=lambda h: (weight(missing & h[1]), weight(h[1]), -h[4])),)
-        rank = (*local[:2], weight(seen), *hints, local[2], len(hits), vid)
+        rank = (*local[:2], weight(seen), related_hit, local[2], len(hits), vid)
         candidates.append((rank, seen, best))
     results = []
     remaining_clues = 2
