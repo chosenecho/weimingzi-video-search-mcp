@@ -1,0 +1,18 @@
+[Unit]
+Description=Cloudflare Tunnel for Weimingzi MCP
+After=network-online.target nginx.service weimingzi-mcp.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+LoadCredential=tunnel-token:/etc/weimingzi-mcp/tunnel-token
+ExecStart=/opt/weimingzi-mcp/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:18965 run --token-file %d/tunnel-token
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

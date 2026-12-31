@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "weimingzi-search": {
+      "type": "http",
+      "url": "https://mcp.aivmz.dpdns.org/mcp"
+    }
+  }
+}
