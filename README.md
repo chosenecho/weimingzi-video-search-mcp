@@ -2,7 +2,17 @@
 
 只记得一个故事、一句大意，也可以让 AI 从[未明子资料档案库](https://github.com/chosenecho/weimingzi_archive)的校对稿里找视频，给出原链接、分集、上传日期和前后文。
 
-## 怎么用
+## 一句话配置
+
+复制下面这句话，发给你正在用的 AI：
+
+```text
+请帮我在当前客户端添加未明子视频出处检索 MCP（名称 weimingzi-search，地址 https://mcp.aivmz.dpdns.org/mcp，使用 Streamable HTTP，无需认证），保留其他配置，添加后帮我确认能否正常检索。
+```
+
+如果 AI 没有修改客户端设置的权限，按下面的步骤手动添加即可。
+
+## 手动配置
 
 1. 在支持远程 MCP 的 AI 客户端里，选择「添加 MCP 服务」。
 2. 传输方式选 **Streamable HTTP**，认证选 **无**，粘贴下面的地址并保存。
