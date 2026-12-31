@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from build_index import build, readonly
+from build_index import build, grams, readonly
 from install import restore
 from search import excerpt, search_videos, get_context
 from server import QuestionBudget, handle
@@ -323,6 +323,31 @@ class VideoSearch(unittest.TestCase):
         for invalid in (["松树"], {"青松": [42]}):
             with self.assertRaises(ValueError):
                 search_videos(self.db, ["青松"], synonyms=invalid)
+
+    def test_builtin_vocabulary(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        self.db.backup(db)
+        db.row_factory = sqlite3.Row
+        for vid, text in [
+            ("a", "宿舍把门开个缝，打游戏。拉康讲凝视。"),
+            ("z", "宿舍把门开个缝。这里也讲凝视。"),
+            ("other", "寝室和宿舍。拉康讲精神分析。"),
+        ]:
+            db.execute("INSERT INTO videos(video_id,title) VALUES(?,?)", (vid, vid))
+            pid = db.execute("INSERT INTO passages VALUES(?,1,?)", (vid, text)).lastrowid
+            db.execute("INSERT INTO pairs(rowid,tokens) VALUES(?,?)", (pid, grams(text)))
+
+        def ids(*words):
+            return [v["video_id"] for v in search_videos(db, list(words))["results"]]
+
+        self.assertEqual(ids("寝室", "宿舍", "门别关严"), ["z", "a"])
+        self.assertEqual(ids("寝室", "门别关严", "玩电脑"), ["a", "z"])
+        self.assertEqual(ids("玩电脑"), [])
+        self.assertEqual(ids("凝视"), ["a", "z"])
+        self.assertEqual(ids("Lacan", "凝视"), ["a"])
+        hit = search_videos(db, ["寝室"], video_id="a")["results"][0]
+        self.assertEqual(hit["matched_keywords"], ["宿舍"])
 
     def test_synonym_budget_and_local_evidence_hint(self):
         budget = QuestionBudget()

@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from datetime import date
 
 from build_index import grams
+from vocabulary import RELATED, TOPICS, VARIANTS
 
 CONTEXT_CHARS = 1200
 
@@ -123,6 +124,11 @@ def keyword_groups(keywords, synonyms=None):
             if 0 < len(word) <= 64 and "|" not in word and key not in anchors and key not in group:
                 if key not in {w.casefold() for w in words}:
                     words.append(word)
+        # Explicit alternatives get the first slots. Merge aliases even when
+        # the client supplied both spellings as separate keywords.
+        for word in VARIANTS.get(words[0].casefold(), ()):
+            if len(words) < 3 and word not in {w.casefold() for w in words}:
+                words.append(word)
         keys = [w.casefold() for w in words]
         shared = {group[k] for k in keys if k in group}
         label = min(shared) if shared else len(terms)
@@ -203,6 +209,8 @@ def search_videos(db, keywords, date_from=None, date_to=None, limit=5, video_id=
     def weight(words):
         return sum(weights[g] for g in sorted(groups(words)))
 
+    related = {w for t in terms for w in RELATED.get(t, ())} - terms.keys()
+    topics = {w for t in terms for w in TOPICS.get(t, ())} - terms.keys()
     candidates = []
     for vid, hits in grouped.items():
         seen = frozenset().union(*(h[1] for h in hits))
@@ -225,11 +233,14 @@ def search_videos(db, keywords, date_from=None, date_to=None, limit=5, video_id=
                     if score > local:
                         local, best = score, (previous, hit)
             previous = hit
+        # Only the winning passage can break a tie, not a distant excerpt.
+        passage = " ".join(h[2] for h in best).casefold() if related or topics else ""
+        hints = (any(w in passage for w in related), any(w in passage for w in topics))
         if len(best) == 1 and len(hits) > 1:
             missing = {t for t in seen if group[t] not in groups(best[0][1])}
             best += (max((h for h in hits if h is not best[0]),
                          key=lambda h: (weight(missing & h[1]), weight(h[1]), -h[4])),)
-        rank = (*local[:2], weight(seen), local[2], len(hits), vid)
+        rank = (*local[:2], weight(seen), *hints, local[2], len(hits), vid)
         candidates.append((rank, seen, best))
     results = []
     remaining_clues = 2
